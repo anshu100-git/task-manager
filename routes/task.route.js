@@ -229,6 +229,7 @@ app.patch("/status/:id", auth, async (req, res) => {
         })
 
     } catch (err) {
+        console.log("Hello")
         console.log(err)
         return res.status(500).json({
             message: "Server error"
