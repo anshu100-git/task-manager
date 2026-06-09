@@ -31,11 +31,8 @@ const auth = async (req, res, next) => {
         next()
     }
     catch (err) {
-        console.log(err)
-        res.status(500).json({
-            message: " 1 server error",
-            erroe: err.message
-        })
+        console.log("hllo")
+       next(err)
     }
 }
 module.exports = auth

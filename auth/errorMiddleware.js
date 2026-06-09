@@ -1,4 +1,5 @@
 const errorMiddleware = (err,req,res,next) => {
+ console.log("hlo")
     let status = 500;
     let message = "Something went wrong"
 
@@ -25,6 +26,7 @@ const errorMiddleware = (err,req,res,next) => {
         timestamp : new Date(),
         path: req.path
     })
+
 }
 
 module.exports = errorMiddleware

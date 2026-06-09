@@ -7,7 +7,7 @@ const jwt = require("jsonwebtoken")
 const roleMiddleware = require("../auth/role.middleware")
 
 // REGISTER USER
-app.post("/register", auth, async (req, res) => {
+app.post("/register", auth, async (req, res, next) => {
     try {
         console.log("this is token data: ", req.user)
         const data = req.body
@@ -67,12 +67,8 @@ app.post("/register", auth, async (req, res) => {
         })
 
     } catch (err) {
-        console.log(err)
-
-        res.status(500).json({
-            message: "this is server error",
-            err
-        })
+        
+        next(err)
     }
 })
 
