@@ -16,3 +16,4 @@ const superAdmin  =  async (req,resizeBy,next)=>{
         })
     }
 }
+module.exports = superAdmin
