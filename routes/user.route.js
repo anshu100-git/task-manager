@@ -3,9 +3,23 @@ const app = express.Router()
 const userModel = require("../Model/user.module")
 const bcrypt = require("bcrypt")
 const auth = require("../auth/auth.middleware")
+const superAdminCreate = require("../auth/superadmin.middleware")
 const jwt = require("jsonwebtoken")
 const roleMiddleware = require("../auth/role.middleware")
 
+
+app.post("/create-superadmin", superAdminCreate, async (req, res, next) => {
+    const data = req.body;
+    data.role = "super_admin"
+    const encryptpassword = await bcrypt.hash(data.password, 10)
+    data.password = encryptpassword
+    const superAdmin = await userModel.create(data)
+    console.log(superAdmin)
+    res.status(201).json({
+        ststus: true,
+        message: "Admin created succesfully"
+    })
+})
 // REGISTER USER
 app.post("/register", auth, async (req, res, next) => {
     try {
@@ -67,7 +81,7 @@ app.post("/register", auth, async (req, res, next) => {
         })
 
     } catch (err) {
-        
+
         next(err)
     }
 })
