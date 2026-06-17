@@ -181,13 +181,13 @@ app.put("/update/:id", auth, isAdmin, async (req, res, next) => {
 )
 
 // UPDATE STATUS
-app.patch("/status/:id", auth, async (req, res,next) => {
+app.patch("/status/:id", auth, async (req, res, next) => {
     try {
         const data = req.body
         // only employee
         if (req.user.role !== "employee") {
-          
-             throw new ApiError("Only employee can update task status", 403)
+
+            throw new ApiError("Only employee can update task status", 403)
 
         }
         const validStatus =
@@ -196,14 +196,14 @@ app.patch("/status/:id", auth, async (req, res,next) => {
                 "completed"
             ]
         if (!data.Status) {
-           
-                         throw new ApiError("Please enter status", 400)
+
+            throw new ApiError("Please enter status", 400)
 
         }
 
         if (!validStatus.includes(data.Status)) {
-           
-             throw new ApiError("Invalid status", 400)
+
+            throw new ApiError("Invalid status", 400)
         }
 
         const task = await taskModel.findOne(
@@ -214,14 +214,14 @@ app.patch("/status/:id", auth, async (req, res,next) => {
         )
 
         if (!task) {
-           
-             throw new ApiError("Task not found", 404)
+
+            throw new ApiError("Task not found", 404)
         }
 
         const currentDate = new Date()
         if (data.Status === "completed" && currentDate > task.dueDate) {
-            
-            throw new ApiError( "Due date has passed. Task cannot be marked completed.", 400)
+
+            throw new ApiError("Due date has passed. Task cannot be marked completed.", 400)
         }
 
         const updatedTask =
@@ -237,13 +237,13 @@ app.patch("/status/:id", auth, async (req, res,next) => {
         })
 
     } catch (err) {
-       next(err)
+        next(err)
     }
 }
 )
 
 // DELETE TASK
-app.delete("/delete/:id", auth, isAdmin, async (req, res,next) => {
+app.delete("/delete/:id", auth, isAdmin, async (req, res, next) => {
     try {
         const task = await taskModel.findOneAndDelete(
             {
@@ -252,8 +252,8 @@ app.delete("/delete/:id", auth, isAdmin, async (req, res,next) => {
             }
         )
         if (!task) {
-           
-                        throw new ApiError(  "Task not found", 404)
+
+            throw new ApiError("Task not found", 404)
 
         }
         return res.status(200).json({
@@ -262,7 +262,7 @@ app.delete("/delete/:id", auth, isAdmin, async (req, res,next) => {
         })
 
     } catch (err) {
-       next(err)
+        next(err)
     }
 }
 )
