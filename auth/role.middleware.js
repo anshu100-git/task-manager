@@ -14,17 +14,11 @@ const roleMiddleware =
                         message: "User not found"
                     })
             }
-
-            // employee not allowed
-            if (
-                req.user.role === "employee") {
-                return res
-                    .status(403)
-                    .json({
-                        message: "You are not authorized."
-                    })
+            if (req.user.role === "employee" && req.user.id !== userId) {
+                return res.status(403).json({
+                    message: "employee cannot see other employee's data."
+                })
             }
-
             // admin access check for admin
             if (userdetail.role === "admin" && req.user.id !== userId && req.user.id !== userdetail.adminId) {
                 return res
@@ -35,7 +29,7 @@ const roleMiddleware =
             }
 
             // admin access check for employee
-            if ( userdetail.role === "employee" && req.user.id !== userdetail.adminId) {
+            if (req.user.role == "admin" && userdetail.role === "employee" && req.user.id !== userdetail.adminId) {
                 return res
                     .status(403)
                     .json({

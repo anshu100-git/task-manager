@@ -3,59 +3,60 @@ const app = express.Router()
 const taskModel = require("../Model/task.module")
 const auth = require("../auth/auth.middleware")
 const userModel = require("../Model/user.module")
+const isAdmin = require("../auth/isAdmin.middlware")
+const ApiError = require("../utilise/ApiError")
 
 // CREATE TASK
-app.post("/create", auth, async (req, res) => {
+app.post("/create", auth, isAdmin, async (req, res, next) => {
     try {
         const data = req.body
-        // employee not allowed
-        if (req.user.role === "employee") {
-            return res.status(403).json({ message: "You are not authorized to create task" })
-        }
-
         // validations
         if (!data.heading || data.heading.trim() === "") {
-            return res.status(400).json({ message: "Please enter heading" })
+            throw new ApiError("Please enter heading", 400)
+
         }
 
         if (!data.description || data.description.trim() === "") {
-            return res.status(400).json({
-                message: "Please enter description"
-            })
+            throw new ApiError("Please enter description", 400)
         }
 
         if (!data.notes || data.notes.trim() === ""
         ) {
-            return res.status(400).json({
-                message: "Please enter notes"
-            })
+            throw new ApiError("Please enter notes", 400)
+
         }
 
         if (!data.dueDate) {
-            return res.status(400).json({ message: "Please enter due date" })
+
+            throw new ApiError("Please enter due date", 400)
         }
 
         if (!data.assignTo) {
-            return res.status(400).json({ message: "Please assign user" })
+            throw new ApiError("Please assign user", 400)
+
         }
 
         // user exist check
         const assignedUser = await userModel.findById(data.assignTo)
 
         if (!assignedUser) {
-            return res.status(404).json({ message: "User not found" })
+            throw new ApiError("User not found", 404)
+
         }
 
         // admin can assign only employee
         if (req.user.role === "admin" && assignedUser.role !== "employee") {
-            return res.status(403).json({ message: "Admin can only assign task to employee" })
+
+            throw new ApiError("Admin can only assign task to employee", 403)
         }
 
         // only own employee
         if (
             assignedUser.adminId != req.user.id
         ) {
-            return res.status(403).json({ message: "You can assign task only to your employees" })
+
+            throw new ApiError("You can assign task only to your employees", 403)
+
         }
 
         // active task check
@@ -63,7 +64,9 @@ app.post("/create", auth, async (req, res) => {
 
         const activeTask = userTasks.find(task => task.Status === "assigned" || task.Status === "inprogress")
 
-        if (activeTask) { return res.status(400).json({ message: "User already has an active task" }) }
+        if (activeTask) {
+            throw new ApiError("User already has an active task", 403)
+        }
 
         // create task
         const task = await taskModel.create({
@@ -83,13 +86,12 @@ app.post("/create", auth, async (req, res) => {
         })
 
     } catch (err) {
-        console.log(err)
-        return res.status(500).json({ message: "Server error" })
+        next(err)
     }
 })
 
 // READ ALL TASKS
-app.get("/read", auth, async (req, res) => {
+app.get("/read", auth, async (req, res, next) => {
     try {
         let task = []
         if (
@@ -107,44 +109,44 @@ app.get("/read", auth, async (req, res) => {
 
     } catch (err) {
         console.log(err)
-        res.status(500).json({ message: "Server error" })
+        next(err)
     }
 })
 
 // READ TASK BY ID
-app.get("/read/:id", auth, async (req, res) => {
+app.get("/read/:id", auth, async (req, res, next) => {
     try {
         const taskId = req.params.id
         const task = await taskModel.findById(taskId)
 
         if (!task) {
-            return res.status(404).json({ message: "Task not found" })
+            throw new ApiError("Task not found", 404)
         }
 
         // employee can only see own task
         if (req.user.role === "employee" && task.assignTo !== req.user.id) {
-            return res.status(403).json({ message: "You are not authorized to see this task" })
+
+            throw new ApiError("You are not authorized to see this task", 403)
+
         }
 
         // admin can only see own created task
         if (req.user.role === "admin" && task.createdBy !== req.user.id
-        ) { return res.status(403).json({ message: "You are not authorized to see this task" }) }
+        ) {
+            throw new ApiError("You are not authorized to see this task", 403)
+        }
 
         res.status(200).json({ message: "reading task by id", task })
 
     } catch (err) {
-        console.log(err)
-        res.status(500).json({ message: "Server error" })
+        next(err)
     }
 }
 )
 
 // UPDATE TASK
-app.put("/update/:id", auth, async (req, res) => {
+app.put("/update/:id", auth, isAdmin, async (req, res, next) => {
     try {
-        if (req.user.role !== "admin") {
-            return res.status(403).json({ message: "Only admin can update task" })
-        }
         const data = req.body
         const taskId = req.params.id
 
@@ -158,7 +160,7 @@ app.put("/update/:id", auth, async (req, res) => {
         )
 
         if (!task) {
-            return res.status(404).json({ message: "Task not found and other admin's data" })
+            throw new ApiError("Task not found and other admin's data", 404)
         }
 
         const updatedTask = await taskModel.findByIdAndUpdate(
@@ -173,19 +175,20 @@ app.put("/update/:id", auth, async (req, res) => {
         })
 
     } catch (err) {
-        console.log(err)
-        return res.status(500).json({ message: "Server error" })
+        next(err)
     }
 }
 )
 
 // UPDATE STATUS
-app.patch("/status/:id", auth, async (req, res) => {
+app.patch("/status/:id", auth, async (req, res,next) => {
     try {
         const data = req.body
         // only employee
         if (req.user.role !== "employee") {
-            return res.status(403).json({ message: "Only employee can update task status" })
+          
+             throw new ApiError("Only employee can update task status", 403)
+
         }
         const validStatus =
             [
@@ -193,11 +196,14 @@ app.patch("/status/:id", auth, async (req, res) => {
                 "completed"
             ]
         if (!data.Status) {
-            return res.status(400).json({ message: "Please enter status" })
+           
+                         throw new ApiError("Please enter status", 400)
+
         }
 
         if (!validStatus.includes(data.Status)) {
-            return res.status(400).json({ message: "Invalid status" })
+           
+             throw new ApiError("Invalid status", 400)
         }
 
         const task = await taskModel.findOne(
@@ -208,12 +214,14 @@ app.patch("/status/:id", auth, async (req, res) => {
         )
 
         if (!task) {
-            return res.status(404).json({ message: "Task not found" })
+           
+             throw new ApiError("Task not found", 404)
         }
 
         const currentDate = new Date()
         if (data.Status === "completed" && currentDate > task.dueDate) {
-            return res.status(400).json({ message: "Due date has passed. Task cannot be marked completed." })
+            
+            throw new ApiError( "Due date has passed. Task cannot be marked completed.", 400)
         }
 
         const updatedTask =
@@ -229,22 +237,14 @@ app.patch("/status/:id", auth, async (req, res) => {
         })
 
     } catch (err) {
-        console.log("Hello")
-        console.log(err)
-        return res.status(500).json({
-            message: "Server error"
-        })
+       next(err)
     }
 }
 )
 
 // DELETE TASK
-app.delete("/delete/:id", auth, async (req, res) => {
+app.delete("/delete/:id", auth, isAdmin, async (req, res,next) => {
     try {
-        if (req.user.role == "employee") {
-            return res.status(403).json({ message: "Only admin can delete task" })
-        }
-
         const task = await taskModel.findOneAndDelete(
             {
                 _id: req.params.id,
@@ -252,7 +252,9 @@ app.delete("/delete/:id", auth, async (req, res) => {
             }
         )
         if (!task) {
-            return res.status(404).json({ message: "Task not found" })
+           
+                        throw new ApiError(  "Task not found", 404)
+
         }
         return res.status(200).json({
             message: "Task deleted successfully",
@@ -260,9 +262,7 @@ app.delete("/delete/:id", auth, async (req, res) => {
         })
 
     } catch (err) {
-        console.log(err)
-        return res.status(500).json({ message: "Server error" }
-        )
+       next(err)
     }
 }
 )

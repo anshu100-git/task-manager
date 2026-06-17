@@ -24,14 +24,13 @@ const auth = async (req, res, next) => {
                         "Unauthorized user"
                 })
         }
-
-
+        
         req.user = user
 
         next()
     }
     catch (err) {
-        console.log("hllo")
+        
        next(err)
     }
 }

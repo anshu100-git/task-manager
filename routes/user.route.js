@@ -6,48 +6,49 @@ const auth = require("../auth/auth.middleware")
 const superAdminCreate = require("../auth/superadmin.middleware")
 const jwt = require("jsonwebtoken")
 const roleMiddleware = require("../auth/role.middleware")
+const isAdmin = require("../auth/isAdmin.middlware")
+const ApiError = require("../utilise/ApiError")
 
 
 app.post("/create-superadmin", superAdminCreate, async (req, res, next) => {
-    const data = req.body;
-    data.role = "super_admin"
-    const encryptpassword = await bcrypt.hash(data.password, 10)
-    data.password = encryptpassword
-    const superAdmin = await userModel.create(data)
-    console.log(superAdmin)
-    res.status(201).json({
-        ststus: true,
-        message: "Admin created succesfully"
-    })
+    try {
+        const data = req.body;
+        data.role = "admin"
+        console.log(data)
+        const encryptpassword = await bcrypt.hash(data.password, 10)
+        data.password = encryptpassword
+        const superAdmin = await userModel.create(data)
+        console.log(superAdmin)
+        res.status(201).json({
+            ststus: true,
+            message: "Admin created succesfully",
+            data
+        })
+    } catch (err) {
+        next(err);
+    }
 })
 // REGISTER USER
-app.post("/register", auth, async (req, res, next) => {
+app.post("/register", auth, isAdmin, async (req, res, next) => {
     try {
         console.log("this is token data: ", req.user)
         const data = req.body
 
         if (req.user.role !== "admin") {
-            return res.status(403).json({
-                message: "You are not authorized"
-            })
+            throw new ApiError("You are not authorized", 403)
         }
 
         if (!data.name || data.name.trim() == "") {
-            return res.status(400).json({
-                message: "Please enter correct name"
-            })
+            throw new ApiError("Please enter correct name", 400)
         }
 
         if (!data.email || data.email.trim() == "") {
-            return res.status(400).json({
-                message: "Please enter correct email"
-            })
+            throw new ApiError("Please enter correct email", 400)
         }
 
         if (!data.password || data.password.trim() == "") {
-            return res.status(400).json({
-                message: "Please enter correct password"
-            })
+            throw new ApiError("Please enter correct password", 400)
+
         }
 
         // only 3 admins allowed
@@ -59,10 +60,8 @@ app.post("/register", auth, async (req, res, next) => {
                 })
 
             if (adminCount >= 3) {
-                return res.status(400).json({
-                    message:
-                        "Only 3 admins allowed"
-                })
+                throw new ApiError("Only 3 admins allowed", 400)
+
             }
         }
         data.adminId = req.user.id
@@ -86,9 +85,8 @@ app.post("/register", auth, async (req, res, next) => {
     }
 })
 
-
 // LOGIN USER
-app.post("/login", async (req, res) => {
+app.post("/login", async (req, res, next) => {
     try {
 
         const data = req.body
@@ -104,9 +102,7 @@ app.post("/login", async (req, res) => {
         })
 
         if (!user) {
-            return res.status(404).json({
-                message: "User not found"
-            })
+            throw new ApiError("User not found", 404)
         }
 
         const same_password = await bcrypt.compare(
@@ -115,9 +111,7 @@ app.post("/login", async (req, res) => {
         )
 
         if (!same_password) {
-            return res.status(400).json({
-                message: "Password does not match"
-            })
+            throw new ApiError("Password does not match", 401)
         }
 
         const token = jwt.sign(
@@ -146,24 +140,14 @@ app.post("/login", async (req, res) => {
         })
 
     } catch (err) {
-        console.log(err)
-
-        res.status(500).json({
-            message: "Server error"
-        })
+        next(err)
     }
 })
 
 
 // READ ALL USERS
-app.get("/read", auth, async (req, res) => {
+app.get("/read", auth, isAdmin, async (req, res, next) => {
     try {
-
-        if (req.user.role == "employee") {
-            return res.status(403).json({
-                message: "You are not authorized"
-            })
-        }
 
         const user = await userModel.find({
             adminId: req.user.id
@@ -175,90 +159,46 @@ app.get("/read", auth, async (req, res) => {
         })
 
     } catch (err) {
-        console.log(err)
-
-        res.status(500).json({
-            message: "Server error"
-        })
+        next(err)
     }
 })
 
-
 // READ USER BY ID
-app.get("/read/:id", auth, async (req, res) => {
+app.get("/read/:id", auth, isAdmin, roleMiddleware, async (req, res, next) => {
     try {
-        const userId = req.params.id
 
-        const userdetail = await userModel.findById(userId)
-
-        if (!userdetail) {
-            return res.status(404).json({
-                message: "User not found"
-            })
+        const user = await userModel.find({
+            _id: req.params.id,
+            adminId: req.user.id
+        })
+        if (!user) {
+            throw new ApiError("User not found", 404)
         }
 
-        if (req.user.role == "employee" && req.user.id !== userId) {
-            return res.status(403).json({
-                message: "You are not auth to this data",
-
-            })
-        }
-        if (
-            req.user.id !== userdetail.adminId && req.user.id !== userId
-        ) {
-            return res.status(403).json({
-                message: "Admin cannot access other admin's data"
-            })
-        }
         res.status(200).json({
             message: "reading user by id",
-            user: userdetail
+            user
         })
 
     } catch (err) {
-        console.log(err)
-
-        res.status(500).json({
-            message: "read by id server error"
-        })
+        next(err)
     }
 }
 )
 
-
 // UPDATE USER
-app.put("/update/:id", auth, async (req, res) => {
+app.put("/update/:id", auth, isAdmin, roleMiddleware, async (req, res, next) => {
     try {
         const data = req.body
         const userId = req.params.id
 
-        //prteccted feilds
+        //protected feilds
         delete data.adminId
         delete data.adminName
 
-        const userdetail = await userModel.findById(userId)
-
-        if (!userdetail) {
-            return res.status(404).json({ message: "User not found" })
-        }
-        if (req.user.role == "employee" && req.user.id !== userId) {
-            return res.status(403).json({
-                message: "You are not auth to this data",
-            })
-        }
-        if (
-            req.user.id !== userdetail.adminId && req.user.id !== userId
-        ) {
-            return res.status(403).json({
-                message: "Admin cannot access other admin's data"
-            })
-        }
         // role cannot be changed
-        if (data.role && data.role !== userdetail.role) {
-            return res.status(403)
-                .json({
-                    message: "Role cannot be changed"
-                })
+        if (data.role && data.role !== userId.role) {
+            throw new ApiError("Role can not be changed", 403)
         }
         if (data.password) {
             const encryptpassword = await bcrypt.hash(data.password, 10)
@@ -266,38 +206,27 @@ app.put("/update/:id", auth, async (req, res) => {
         }
         const user = await userModel.findByIdAndUpdate(userId, data, { new: true })
         if (!user) {
-            return res.status(404).json({
-                message: "user not found"
-            })
+            throw new ApiError("User not found", 404)
         }
+
         res.status(200).json({
-            message:
-                "updated the user successfully",
+            message: "updated the user successfully",
             user
         })
 
     } catch (err) {
-        console.log(err)
-
-        res.status(500).json({
-            message:
-                "updated server error",
-            err
-        })
+        next(err)
     }
 }
 )
 
-
 // DELETE USER
-app.delete("/delete/:id", auth, roleMiddleware, async (req, res) => {
+app.delete("/delete/:id", auth, isAdmin, roleMiddleware, async (req, res) => {
     try {
 
         const userId = req.params.id
-        if (req.user.role == "admin" && req.user.id == userId) {
-            return res.status(403).json({
-                message: "Admin cannot delete own account"
-            })
+        if (req.user.id == userId) {
+            throw new ApiError("Admin cannot delete own account", 403)
         }
         await userModel.updateMany(
             { adminId: userId },
@@ -319,18 +248,12 @@ app.delete("/delete/:id", auth, roleMiddleware, async (req, res) => {
             adminId: deletedUser.adminId
         }
         res.status(200).json({
-            message:
-                "deleted the user successfully",
+            message: "deleted the user successfully",
             user: userResponse
         })
 
     } catch (err) {
-        console.log(err)
-
-        res.status(500).json({
-            message:
-                "deleted server error"
-        })
+        next(err)
     }
 }
 )

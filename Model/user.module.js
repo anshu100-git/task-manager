@@ -1,4 +1,5 @@
 const mongoose = require("mongoose")
+const superAdmin = require("../auth/superadmin.middleware")
 const userSchema = new mongoose.Schema({
     name: String,
     role: {
