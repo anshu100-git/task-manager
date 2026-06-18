@@ -5,6 +5,7 @@ const auth = require("../auth/auth.middleware")
 const userModel = require("../Model/user.module")
 const isAdmin = require("../auth/isAdmin.middlware")
 const ApiError = require("../utilise/ApiError")
+const { title } = require("node:process")
 
 // CREATE TASK
 app.post("/create", auth, isAdmin, async (req, res, next) => {
@@ -13,7 +14,6 @@ app.post("/create", auth, isAdmin, async (req, res, next) => {
         // validations
         if (!data.heading || data.heading.trim() === "") {
             throw new ApiError("Please enter heading", 400)
-
         }
 
         if (!data.description || data.description.trim() === "") {
@@ -23,17 +23,14 @@ app.post("/create", auth, isAdmin, async (req, res, next) => {
         if (!data.notes || data.notes.trim() === ""
         ) {
             throw new ApiError("Please enter notes", 400)
-
         }
 
         if (!data.dueDate) {
-
             throw new ApiError("Please enter due date", 400)
         }
 
         if (!data.assignTo) {
             throw new ApiError("Please assign user", 400)
-
         }
 
         // user exist check
@@ -46,25 +43,20 @@ app.post("/create", auth, isAdmin, async (req, res, next) => {
 
         // admin can assign only employee
         if (req.user.role === "admin" && assignedUser.role !== "employee") {
-
             throw new ApiError("Admin can only assign task to employee", 403)
         }
 
-        // only own employee
-        if (
-            assignedUser.adminId != req.user.id
-        ) {
-
+        // // only own employee
+        if ( assignedUser.adminId != req.user.id) {
             throw new ApiError("You can assign task only to your employees", 403)
-
         }
 
         // active task check
-        const userTasks = await taskModel.find({ assignTo: assignedUser._id })
-
+        const userTasks = await taskModel.find({ assignTo: assignedUser })
+        
         const activeTask = userTasks.find(task => task.Status === "assigned" || task.Status === "inprogress")
 
-        if (activeTask) {
+        if (userTasks) {
             throw new ApiError("User already has an active task", 403)
         }
 
@@ -73,7 +65,7 @@ app.post("/create", auth, isAdmin, async (req, res, next) => {
             heading: data.heading,
             description: data.description,
             notes: data.notes,
-            assignTo: assignedUser._id,
+            assignTo: data.assignTo,
             assignName: assignedUser.name,
             createdBy: req.user.id,
             dueDate: data.dueDate,
@@ -93,10 +85,23 @@ app.post("/create", auth, isAdmin, async (req, res, next) => {
 // READ ALL TASKS
 app.get("/read", auth, async (req, res, next) => {
     try {
+        const Heading = req.query.heading || ""
+        const Limit = req.query.limit || 5
+        const Page = req.query.page || 1
+        const Skip = Limit * (Page - 1)
+        console.log("this jfjjf", Heading)
         let task = []
         if (
             req.user.role === "admin") {
-            task = await taskModel.find({ createdBy: req.user.id })
+            task = await taskModel.find({
+                createdBy: req.user.id,
+                $or: [
+                    {
+
+                        heading: { $regex: Heading, $options: "i" }
+                    }
+                ]
+            }).skip(Skip).limit(Limit)
         }
         else if (req.user.role === "employee") {
             task = await taskModel.find({ assignTo: req.user.id })
@@ -108,8 +113,7 @@ app.get("/read", auth, async (req, res, next) => {
         })
 
     } catch (err) {
-        console.log(err)
-        next(err)
+            next(err)
     }
 })
 

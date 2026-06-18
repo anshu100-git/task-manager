@@ -31,7 +31,7 @@ app.post("/create-superadmin", superAdminCreate, async (req, res, next) => {
 // REGISTER USER
 app.post("/register", auth, isAdmin, async (req, res, next) => {
     try {
-        console.log("this is token data: ", req.user)
+
         const data = req.body
 
         if (req.user.role !== "admin") {
@@ -148,10 +148,12 @@ app.post("/login", async (req, res, next) => {
 // READ ALL USERS
 app.get("/read", auth, isAdmin, async (req, res, next) => {
     try {
-
+        const Limit = req.query.limit || 10
+        const Page = req.query.page || 1
+        const Skip = Limit * (Page - 1)
         const user = await userModel.find({
             adminId: req.user.id
-        })
+        }).skip(Skip).limit(Limit)
 
         res.status(200).json({
             message: "Reading user",

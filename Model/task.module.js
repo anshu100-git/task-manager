@@ -33,8 +33,7 @@ const taskSchema = new mongoose.Schema(
 
         assignTo: {
             type: mongoose.Types.ObjectId,
-            ref: "User",
-            required: true
+            ref: "User"
         },
 
         createdBy: {
