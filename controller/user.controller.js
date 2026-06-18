@@ -106,9 +106,7 @@ const loginUser = async (req, res, next) => {
                 id: user.id,
                 name: user.name,
                 role: user.role
-            },
-            process.env.JWT_SECRET,
-            { expiresIn: "7d" }
+            },process.env.JWT_SECRET,{ expiresIn: "7d" }
         );
 
         const userResponse = {
@@ -141,9 +139,7 @@ const getAllUsers = async (req, res, next) => {
 
         const users = await userModel.find({
             adminId: req.user.id
-        })
-        .skip(skip)
-        .limit(limit);
+        }).skip(skip).limit(limit);
 
         res.status(200).json({
             message: "Reading users",
@@ -202,11 +198,7 @@ const updateUser = async (req, res, next) => {
             data.password = await bcrypt.hash(data.password, 10);
         }
 
-        const user = await userModel.findByIdAndUpdate(
-            userId,
-            data,
-            { new: true }
-        );
+        const user = await userModel.findByIdAndUpdate(userId,data,{ new: true });
 
         res.status(200).json({
             message: "Updated user successfully",
@@ -225,10 +217,7 @@ const deleteUser = async (req, res, next) => {
         const userId = req.params.id;
 
         if (req.user.id === userId) {
-            throw new ApiError(
-                "Admin cannot delete own account",
-                403
-            );
+            throw new ApiError("Admin cannot delete own account",403);
         }
 
         await userModel.updateMany(
@@ -239,8 +228,7 @@ const deleteUser = async (req, res, next) => {
             }
         );
 
-        const deletedUser =
-            await userModel.findByIdAndDelete(userId);
+        const deletedUser = await userModel.findByIdAndDelete(userId);
 
         if (!deletedUser) {
             throw new ApiError("User not found", 404);
@@ -261,12 +249,4 @@ const deleteUser = async (req, res, next) => {
     }
 };
 
-module.exports = {
-    createSuperAdmin,
-    registerUser,
-    loginUser,
-    getAllUsers,
-    getUserById,
-    updateUser,
-    deleteUser
-};
+module.exports = { createSuperAdmin, registerUser, loginUser, getAllUsers, getUserById, updateUser, deleteUser };
