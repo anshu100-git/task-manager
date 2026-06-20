@@ -95,8 +95,8 @@ const getAllTasks = async (req, res, next) => {
         const filter ={}
         filter.createdBy = req.user.id
         filter.heading = {
-            $regex = heading,
-            $options ="i"
+            $regex :heading,
+            $options :"i"
         }
         let tasks = [];
 
