@@ -21,7 +21,8 @@ const userSchema = new mongoose.Schema({
     },
     adminId: {
         type: String
-    }
+    },
+    salary:Number
 })
 const User = mongoose.model("User", userSchema)
 module.exports = User

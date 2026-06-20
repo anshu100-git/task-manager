@@ -134,12 +134,18 @@ const getAllUsers = async (req, res, next) => {
     try {
         const limit = Number(req.query.limit) || 10;
         const page = Number(req.query.page) || 1;
-
+          const name = req.query.name
         const skip = limit * (page - 1);
-
-        const users = await userModel.find({
-            adminId: req.user.id
-        }).skip(skip).limit(limit);
+        const filter = {}
+        filter.adminId = req.user.id
+        filter.role ="employee"
+        filter.name= {
+            $regex: name,
+            $options:"i"
+        }
+        console.log(filter)
+        const sort = req.query.sort
+        const users = await userModel.find(filter).skip(skip).limit(limit).sort(sort);
 
         res.status(200).json({
             message: "Reading users",
