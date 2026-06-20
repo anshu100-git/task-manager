@@ -92,17 +92,16 @@ const getAllTasks = async (req, res, next) => {
         const page = Number(req.query.page) || 1;
 
         const skip = limit * (page - 1);
-
+        const filter ={}
+        filter.createdBy = req.user.id
+        filter.heading = {
+            $regex = heading,
+            $options ="i"
+        }
         let tasks = [];
 
         if (req.user.role === "admin") {
-            tasks = await taskModel.find({
-                createdBy: req.user.id,
-                heading: {
-                    $regex: heading,
-                    $options: "i"
-                }
-            })
+            tasks = await taskModel.find(filter)
                 .skip(skip)
                 .limit(limit);
         }
