@@ -1,22 +1,15 @@
-const userModel = require("../Model/user.module")
+const ApiError = require("../utilise/ApiError");
 
 const isAdmin =
     async (req, res, next) => {
         try {
             // employee not allowed
             if (!["admin", "super_admin"].includes(req.user.role)) {
-        return res.status(403).json({
-            message: "You are not authorized"
-        });
-    }
+                throw new ApiError("You are not authorized", 403)
+            }
             next()
         } catch (err) {
-            console.log(err)
-            return res
-                .status(500)
-                .json({
-                    message: "roleMiddleware server error"
-                })
+            next(err)
         }
     }
 

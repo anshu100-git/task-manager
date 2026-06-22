@@ -134,7 +134,7 @@ const getAllUsers = async (req, res, next) => {
     try {
         const limit = Number(req.query.limit) || 10;
         const page = Number(req.query.page) || 1;
-          const name = req.query.name || ""
+        const name = req.query.name || ""
         const skip = limit * (page - 1);
         const filter = {}
         filter.adminId = req.user.id

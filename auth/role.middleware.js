@@ -1,4 +1,5 @@
 const userModel = require("../Model/user.module")
+const ApiError = require("../utilise/ApiError")
 
 const roleMiddleware =
     async (req, res, next) => {
@@ -8,45 +9,27 @@ const roleMiddleware =
 
             // user exist check
             if (!userdetail) {
-                return res
-                    .status(404)
-                    .json({
-                        message: "User not found"
-                    })
+               throw new ApiError("User not found",404)
             }
             if (req.user.role === "employee" && req.user.id !== userId) {
-                return res.status(403).json({
-                    message: "employee cannot see other employee's data."
-                })
+                throw new ApiError("employee cannot see other employee's data.",403)
             }
             // admin access check for admin
             if (userdetail.role === "admin" && req.user.id !== userId && req.user.id !== userdetail.adminId) {
-                return res
-                    .status(403)
-                    .json({
-                        message: "Admin cannot access other admin's data"
-                    })
+                 throw new ApiError("Admin cannot access other admin's data",403)
             }
 
             // admin access check for employee
             if (req.user.role == "admin" && userdetail.role === "employee" && req.user.id !== userdetail.adminId) {
-                return res
-                    .status(403)
-                    .json({
-                        message: "Admin cannot access other admin's employee"
-                    })
+                 throw new ApiError("Admin cannot access other admin's data",403)
             }
 
             // save user detail
             req.userdetail = userdetail
             next()
         } catch (err) {
-            console.log(err)
-            return res
-                .status(500)
-                .json({
-                    message: "roleMiddleware server error"
-                })
+                
+                next(err)
         }
     }
 
